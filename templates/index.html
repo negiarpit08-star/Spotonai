@@ -1,0 +1,30 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">{% if user %}Welcome back, {{ user['name'].split()[0] }}{% else %}Voice-first health assistant{% endif %}</p>
+  <h1>Describe how you feel.<br><em>MedVoice listens, asks, and answers out loud.</em></h1>
+  <p class="lead">Speak your symptoms in English or Hindi. The assistant understands them, asks smart follow-up questions, and talks back with the most likely matches and safe next steps.</p>
+  <div class="cta">
+    {% if user %}
+      <a class="btn" href="{{ url_for('dashboard') }}">Go to my dashboard</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('signup') }}">Create free account</a>
+      <a class="btn ghost" href="{{ url_for('login') }}">Log in</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid3">
+  <article class="card"><h3>🎙 Talk naturally</h3><p>Browser speech recognition turns your voice into text. No typing needed, though you can type too.</p></article>
+  <article class="card"><h3>🔊 It talks back</h3><p>Replies are spoken aloud. Turn on hands-free mode and have a real back-and-forth conversation.</p></article>
+  <article class="card"><h3>🧠 Smart follow-ups</h3><p>A trained model picks the question that best separates the likely conditions, like a doctor narrowing things down.</p></article>
+</section>
+
+{% if metrics %}
+<section class="stats">
+  <div><b>{{ metrics.symptoms }}</b><span>symptoms understood</span></div>
+  <div><b>{{ metrics.diseases }}</b><span>conditions modelled</span></div>
+  <div><b>{{ metrics.samples_after_dedup }}</b><span>training records</span></div>
+</section>
+{% endif %}
+{% endblock %}

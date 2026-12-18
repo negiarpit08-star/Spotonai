@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · MedVoice{% endblock %}
+{% block content %}
+<div id="dash" data-greet="{{ 1 if speak_greeting else 0 }}" data-speech="{{ speech_text }}" hidden></div>
+<section class="dash-hero card">
+  <div class="avatar">{{ first_name[0]|upper }}</div>
+  <div class="dash-hello">
+    <p class="eyebrow">{{ 'Welcome back' if total else 'Welcome' }}</p>
+    <h1>{{ 'Welcome back' if total else 'Welcome' }}, {{ first_name }}!</h1>
+    <p class="muted">{{ full_name }} · {{ email }} · Member since {{ member_since }}</p>
+  </div>
+  <div class="dash-actions">
+    <a class="btn big" href="{{ url_for('assistant') }}">🎙 Talk to the assistant</a>
+    <button type="button" class="link" id="readAloud">🔊 Read this to me</button>
+  </div>
+</section>
+
+{% if last %}
+<section class="checkin card">
+  <strong>How is your health now?</strong>
+  <span>{{ last.ago|capitalize }} you told me about
+    {% if last.symptoms %}<b>{{ last.symptoms[:4]|join(', ') }}</b>{% endif %}{% if last.disease %} (closest match: {{ last.disease }}){% endif %}.
+    Are you feeling better, the same, or worse?</span>
+  <a class="btn small" href="{{ url_for('assistant') }}">Tell the assistant</a>
+</section>
+{% endif %}
+
+<section class="tiles">
+  <div class="tile"><b>{{ total }}</b><span>consultations</span></div>
+  <div class="tile"><b>{{ problems|length }}</b><span>different problems</span></div>
+  <div class="tile"><b>{{ last.ago if last else '—' }}</b><span>last visit</span></div>
+</section>
+
+<h2>Your health problems</h2>
+{% if not problems %}
+  <div class="card empty">
+    <p>No problems recorded yet.</p>
+    <a class="btn" href="{{ url_for('assistant') }}">Start your first consultation</a>
+  </div>
+{% endif %}
+<div class="problems">
+{% for p in problems %}
+  <article class="card prob">
+    <div class="prob-top">
+      <h3>{{ p.disease }}</h3>
+      <span class="pill">{{ p.count }} time{{ 's' if p.count != 1 }}</span>
+    </div>
+    <div class="bar"><i data-w="{{ p.pct }}"></i></div>
+    <p class="muted small">Last noted {{ p.ago }} ({{ p.when }}) · average match {{ p.avg }}%</p>
+    <div class="chips">{% for sx in p.top_symptoms %}<span class="chip">{{ sx }}</span>{% endfor %}</div>
+    <form method="post" action="{{ url_for('delete_problem') }}" class="prob-actions"
+          onsubmit="return confirm('Remove this problem and its saved consultations?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="disease" value="{{ p.disease }}">
+      <button class="link danger" type="submit">🗑 Remove</button>
+    </form>
+  </article>
+{% endfor %}
+</div>
+
+{% if recent %}
+<h2>Recent consultations</h2>
+<div class="card">
+  {% for r in recent %}
+  <div class="recent-row">
+    <div><b>{{ r.disease or 'No match yet' }}</b>{% if r.disease %} <span class="pill">{{ r.prob }}%</span>{% endif %}
+      <div class="muted small">{{ r.symptoms[:5]|join(', ') }}</div></div>
+    <div class="recent-right">
+      <span class="muted small">{{ r.when }}</span>
+      <a class="link small" href="{{ url_for('diagnosis', aid=r.id) }}">View report</a>
+      <form method="post" action="{{ url_for('delete_analysis', aid=r.id) }}"
+            onsubmit="return confirm('Remove this consultation?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="dashboard">
+        <button class="link danger small" type="submit">🗑 Remove</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  <p><a href="{{ url_for('history') }}">See full history →</a></p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const box = document.getElementById("dash");
+  const text = box.dataset.speech || "";
+  let started = false;
+
+  // bar widths (kept out of the HTML so the editor shows no errors)
+  document.querySelectorAll(".bar i[data-w]").forEach((el) => {
+    el.style.width = el.dataset.w + "%";
+  });
+
+  function say() {
+    if (!("speechSynthesis" in window) || !text) return;
+    speechSynthesis.cancel();
+    const { u } = MedVoice.utterance(text, 1);
+    u.onstart = () => { started = true; };
+    setTimeout(() => speechSynthesis.speak(u), 150);
+  }
+  document.getElementById("readAloud").onclick = say;
+
+  // the welcome is spoken ONE time, right after login (the server sets this flag once)
+  if (box.dataset.greet === "1") {
+    setTimeout(say, 700);
+    // browsers may block speech until the first click or keypress; then play it once
+    setTimeout(() => {
+      if (started) return;
+      const once = () => {
+        ["pointerdown", "keydown"].forEach((e) => document.removeEventListener(e, once));
+        if (!started) say();
+      };
+      ["pointerdown", "keydown"].forEach((e) => document.addEventListener(e, once));
+    }, 1800);
+  }
+})();
+</script>
+{% endblock %}

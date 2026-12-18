@@ -1,0 +1,10 @@
+{
+  "samples_after_dedup": 246945,
+  "symptoms": 376,
+  "diseases": 773,
+  "cv_accuracy": null,
+  "train_accuracy": null,
+  "training_file": "Disease and symptoms dataset.csv",
+  "model_type": "LogisticRegression",
+  "cross_validation_skipped": true
+}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}History · MedVoice{% endblock %}
+{% block content %}
+<h2>Your past consultations</h2>
+{% if not items %}
+  <p class="muted">Nothing here yet. <a href="{{ url_for('assistant') }}">Start a consultation.</a></p>
+{% endif %}
+{% for it in items %}
+<article class="card hist">
+  <div class="hist-top">
+    <div>
+      <small class="muted">{{ it.when }}</small>
+      {% if it.top %}<h3>{{ it.top.disease }} <span class="pill">{{ (it.top.probability * 100)|round|int }}%</span></h3>{% endif %}
+    </div>
+    <div class="hist-actions"><a class="btn small" href="{{ url_for('diagnosis', aid=it.id) }}">View report</a>
+    <form method="post" action="{{ url_for('delete_analysis', aid=it.id) }}" onsubmit="return confirm('Delete this consultation?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link danger" type="submit">Delete</button>
+    </form></div>
+  </div>
+  <div class="chips">{% for s in it.symptoms %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+  {% if it.others %}<p class="muted">Also considered: {% for o in it.others[:2] %}{{ o.disease }} ({{ (o.probability * 100)|round|int }}%){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <details><summary>View conversation</summary>
+    {% for t in it.transcript %}<p class="tline {{ t.role }}"><b>{{ 'You' if t.role == 'user' else 'MedVoice' }}:</b> {{ t.text }}</p>{% endfor %}
+  </details>
+</article>
+{% endfor %}
+{% if items %}
+<form method="post" action="{{ url_for('delete_account') }}" onsubmit="return confirm('Permanently delete your account and all history?')" class="danger-zone">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="link danger" type="submit">Delete my account and all data</button>
+</form>
+{% endif %}
+{% endblock %}

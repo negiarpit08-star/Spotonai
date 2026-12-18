@@ -1,0 +1,24 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration and user data
+.env
+.env.*
+!.env.example
+instance/
+
+# Training data and generated outputs
+data/
+*.zip
+*.mp3
+*.pptx
+*.docx
+*.pdf
+
+# Editor and local build files
+.vscode/
+.dist/
+Microsoft/

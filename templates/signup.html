@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sign up · MedVoice{% endblock %}
+{% block content %}
+<div class="auth card">
+  <h2>Create your account</h2>
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Full name<input type="text" name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
+    <label>Email<input type="email" name="email" required autocomplete="email"></label>
+    <label>Password <small>(min 8 characters)</small><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Confirm password<input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn wide" type="submit">Sign up</button>
+  </form>
+  <p class="muted">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

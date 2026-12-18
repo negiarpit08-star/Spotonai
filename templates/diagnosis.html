@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Diagnosis report · MedVoice{% endblock %}
+{% block content %}
+<div id="rep" data-speech="{{ speech }}" hidden></div>
+
+<section class="rep-head">
+  <div>
+    <p class="eyebrow">Diagnosis report</p>
+    <h1>{{ first_name }}, here is your report</h1>
+    <p class="muted">{{ when }} · based on {{ symptoms|length }} symptom{{ 's' if symptoms|length != 1 }} you told me about</p>
+  </div>
+  <div class="rep-actions no-print">
+    <button type="button" class="btn ghost small" id="readBtn">🔊 Read aloud</button>
+    <button type="button" class="btn ghost small" id="printBtn">🖨 Print / save PDF</button>
+  </div>
+</section>
+
+{% if top %}
+<section class="card rep-top">
+  <svg viewBox="0 0 100 100" class="ring lvl-{{ top.level }}" role="img" aria-label="{{ top.pct_text }} percent match">
+    <circle class="ring-bg" cx="50" cy="50" r="42" pathLength="100"></circle>
+    <circle class="ring-fg" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="{{ top.pct }} 100" transform="rotate(-90 50 50)"></circle>
+    <text x="50" y="57" text-anchor="middle" class="ring-num">{{ top.pct_text }}%</text>
+  </svg>
+  <div class="rep-top-text">
+    <p class="eyebrow">Closest match</p>
+    <h2>{{ top.disease }}</h2>
+    <span class="tag lvl-{{ top.level }}">{{ top.label }}</span>
+    {% if top.description %}<p class="rep-desc">{{ top.description }}</p>{% endif %}
+    <p class="muted small">This is a statistical estimate from your symptoms, not a medical diagnosis.</p>
+  </div>
+</section>
+
+{% if weak %}
+<section class="card warn rep-weak">
+  <strong>The matches are not strong yet</strong>
+  <p>Your symptoms fit several conditions about equally. Telling me more symptoms usually makes the result clearer.</p>
+  <a class="btn small no-print" href="{{ url_for('assistant') }}">Add more symptoms</a>
+</section>
+{% endif %}
+{% endif %}
+
+<div class="rep-grid">
+  <section class="card">
+    <h3>All possible conditions</h3>
+    <ol class="conds">
+      {% for it in items %}
+      <li class="cond">
+        <div class="cond-row">
+          <span class="rank">{{ it.rank }}</span>
+          <div class="cond-main">
+            <div class="cond-name"><b>{{ it.disease }}</b> <span class="tag lvl-{{ it.level }}">{{ it.label }}</span></div>
+            <div class="mbar"><i class="lvl-{{ it.level }}" data-w="{{ it.pct }}"></i></div>
+          </div>
+          <span class="cond-pct">{{ it.pct_text }}%</span>
+        </div>
+        {% if it.description or it.precautions %}
+        <details class="cond-more">
+          <summary>Details and precautions</summary>
+          {% if it.description %}<p>{{ it.description }}</p>{% endif %}
+          {% if it.precautions %}<ul>{% for pr in it.precautions %}<li>{{ pr }}</li>{% endfor %}</ul>{% endif %}
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+      {% if rest > 0 %}
+      <li class="cond cond-rest">
+        <div class="cond-row">
+          <span class="rank">…</span>
+          <div class="cond-main">
+            <div class="cond-name"><b>All other conditions combined</b></div>
+            <div class="mbar"><i class="lvl-rest" data-w="{{ rest }}"></i></div>
+          </div>
+          <span class="cond-pct">{{ rest }}%</span>
+        </div>
+      </li>
+      {% endif %}
+    </ol>
+    <p class="muted small">Percentages show how well your symptoms fit each condition. They add up to 100%.</p>
+  </section>
+
+  <aside class="rep-side">
+    <section class="card">
+      <h3>What you told me</h3>
+      <div class="chips">{% for s in symptoms %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+    </section>
+    <section class="card">
+      <h3>Sensible next steps</h3>
+      <ul class="steps">
+        <li>Show this report to a doctor. Only a doctor can diagnose you.</li>
+        <li>See a doctor soon if symptoms are severe, get worse, or last more than a few days.</li>
+        <li>Rest, drink water, and avoid taking medicines on your own.</li>
+      </ul>
+    </section>
+    <section class="card warn">
+      <strong>⚠ Emergency?</strong>
+      <p>For chest pain, trouble breathing, fainting, or heavy bleeding, call <b>112</b> or go to the nearest hospital now.</p>
+    </section>
+    <div class="rep-buttons no-print">
+      <a class="btn wide" href="{{ url_for('assistant') }}">New consultation</a>
+      <a class="btn ghost wide" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  // animate the percentage bars
+  const bars = document.querySelectorAll(".mbar i[data-w]");
+  requestAnimationFrame(() => setTimeout(() => {
+    bars.forEach((el) => { el.style.width = Math.max(Number(el.dataset.w), 1) + "%"; });
+  }, 80));
+
+  document.getElementById("printBtn").onclick = () => window.print();
+
+  // read the report aloud (only when the button is pressed)
+  const text = document.getElementById("rep").dataset.speech || "";
+  document.getElementById("readBtn").onclick = () => {
+    if (!("speechSynthesis" in window) || !text) return;
+    speechSynthesis.cancel();
+    const { u } = MedVoice.utterance(text, 1);
+    setTimeout(() => speechSynthesis.speak(u), 150);
+  };
+})();
+</script>
+{% endblock %}

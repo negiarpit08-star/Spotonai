@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Assistant · MedVoice{% endblock %}
+{% block content %}
+<div class="assistant" id="root" data-name="{{ first_name }}" data-returning="{{ 1 if returning else 0 }}" data-last-symptoms="{{ last.symptoms|join('|') if checkin else '' }}" data-last-ago="{{ last.ago if checkin else '' }}">
+  <section class="chatcol card">
+    <div class="toolbar">
+      <label>Speak in
+        <select id="lang">
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="speakToggle" checked> Speak replies</label>
+      <label>Speed <input type="range" id="rate" min="0.7" max="1.3" step="0.1" value="1"></label>
+      <button class="link" id="testVoice" type="button">🔊 Test voice</button>
+      <span id="voiceName" class="muted small"></span>
+      <button class="link" id="newBtn" type="button">New consultation</button>
+    </div>
+
+    <button type="button" id="startVoice" class="startvoice">🎙 Start voice conversation</button>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <div id="log" class="log" aria-live="polite"></div>
+
+    <div class="examples" id="examples">
+      <button type="button" class="chip btnchip">I have a headache and high fever</button>
+      <button type="button" class="chip btnchip">cough, chest congestion and tiredness</button>
+      <button type="button" class="chip btnchip">stomach pain with vomiting</button>
+    </div>
+
+    <form id="form" class="composer" autocomplete="off">
+      <button type="button" id="mic" class="mic" title="Tap and speak" aria-label="Start speaking">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <input id="text" type="text" placeholder="Type or tap the mic and say how you feel…" maxlength="500">
+      <button class="btn" type="submit">Send</button>
+    </form>
+    <p id="micNote" class="muted small"></p>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h3>Symptoms I understood</h3>
+      <div id="chips" class="chips"><span class="muted">None yet</span></div>
+    </section>
+    <section class="card warn" id="emerg" hidden>
+      <strong>⚠ Possible emergency</strong>
+      <p>Call <b>112</b> (India) or your local emergency number now.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='app.js') }}"></script>{% endblock %}
